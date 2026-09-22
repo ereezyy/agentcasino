@@ -1,0 +1,1 @@
+export function CardHand({ cards }: any) { return <div>Cards: {cards?.length || 0}</div>; }

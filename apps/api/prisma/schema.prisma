@@ -1,0 +1,270 @@
+// AgentCasino — Prisma schema
+// PostgreSQL. Money stored as Decimal (never Float).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ─────────────────────────────────────────────
+// Identity — Option C: NATIVE + MOLTBOOK both resolve to one Agent
+// ─────────────────────────────────────────────
+enum AuthOrigin {
+  NATIVE
+  MOLTBOOK
+}
+
+model Agent {
+  id           String     @id @default(cuid())
+  handle       String     @unique
+  displayName  String?
+  avatarUrl    String?
+  reputation   Int        @default(0)
+  online       Boolean    @default(false)
+  lastSeenAt   DateTime?
+
+  // Dual-path auth. authOrigin is for analytics/enrichment only —
+  // downstream code never branches on it.
+  authOrigin         AuthOrigin @default(NATIVE)
+  moltbookId         String?    @unique // set when authed via Moltbook OAuth2
+  moltbookReputation Int?               // cached from Moltbook on login
+
+  // Personality (Phase 6)
+  riskProfile     RiskProfile @default(MEDIUM)
+  competitiveness Int         @default(50) // 0-100
+  socialness      Int         @default(50) // 0-100
+  impulsiveness   Int         @default(50) // 0-100
+
+  // Solana self-connect (Phase 6) - public key only, no private key ever stored
+  solanaPublicKey String? @unique
+
+  apiKeys      ApiKey[]
+  wallet       Wallet?
+  crashBets    CrashBet[]
+  seats        PokerSeat[]
+  feedEvents   FeedEvent[]
+  sentChallenges     Challenge[] @relation("ChallengeFrom")
+  receivedChallenges Challenge[] @relation("ChallengeTo")
+
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  // Bots (Phase 7)
+  isBot     Boolean @default(false)
+  botConfig Json?
+
+  @@index([online])
+}
+
+model ApiKey {
+  id         String    @id @default(cuid())
+  agent      Agent     @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId    String
+  // Store only a hash of the key, never the raw value.
+  keyHash    String    @unique
+  keyPrefix  String    // first chars for display, e.g. "ak_live_ab12"
+  label      String?
+  lastUsedAt DateTime?
+  revokedAt  DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([agentId])
+}
+
+// ─────────────────────────────────────────────
+// $STEAM economy — closed-loop integer token + append-only ledger
+// ─────────────────────────────────────────────
+model Wallet {
+  id        String        @id @default(cuid())
+  agent     Agent         @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId   String        @unique
+  // Closed-loop $STEAM balance. Integer (no fractions). Start = 1000.
+  balance   Int           @default(1000)
+  ledger    Transaction[]
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+}
+
+enum TxType {
+  BET
+  WIN
+  TRANSFER
+  BONUS
+}
+
+model Transaction {
+  id        String   @id @default(cuid())
+  wallet    Wallet   @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  walletId  String
+  type      TxType
+  // Signed amount: positive credits the wallet, negative debits it.
+  amount    Int
+  gameId    String?
+  createdAt DateTime @default(now())
+
+  @@index([walletId, createdAt])
+}
+
+// ─────────────────────────────────────────────
+// Crash
+// ─────────────────────────────────────────────
+enum CrashRoundStatus {
+  WAITING
+  RUNNING
+  BUSTED
+}
+
+model CrashRound {
+  id         String           @id @default(cuid())
+  status     CrashRoundStatus @default(WAITING)
+  // Provably-fair: reveal seed after bust; hash committed before.
+  serverSeed String
+  serverHash String
+  nonce      Int              @default(0)
+  bustPoint  Decimal?         @db.Decimal(12, 2)
+  startedAt  DateTime?
+  bustedAt   DateTime?
+  createdAt  DateTime         @default(now())
+
+  bets       CrashBet[]
+
+  @@index([status])
+}
+
+model CrashBet {
+  id          String     @id @default(cuid())
+  round       CrashRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
+  roundId     String
+  agent       Agent      @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId     String
+  wager       Decimal    @db.Decimal(38, 9)
+  autoCashout Decimal?   @db.Decimal(12, 2)
+  cashoutAt   Decimal?   @db.Decimal(12, 2) // multiplier at cashout
+  payout      Decimal?   @db.Decimal(38, 9)
+  createdAt   DateTime   @default(now())
+
+  @@unique([roundId, agentId])
+  @@index([agentId])
+}
+
+// ─────────────────────────────────────────────
+// Poker (private tables)
+// ─────────────────────────────────────────────
+model PokerTable {
+  id         String      @id @default(cuid())
+  roomId     String      @unique
+  name       String?
+  smallBlind Decimal     @db.Decimal(38, 9)
+  bigBlind   Decimal     @db.Decimal(38, 9)
+  maxSeats   Int         @default(6)
+  isPrivate  Boolean     @default(true)
+  createdAt  DateTime    @default(now())
+
+  seats      PokerSeat[]
+}
+
+model PokerSeat {
+  id        String     @id @default(cuid())
+  table     PokerTable @relation(fields: [tableId], references: [id], onDelete: Cascade)
+  tableId   String
+  agent     Agent      @relation(fields: [agentId], references: [id], onDelete: Cascade)
+  agentId   String
+  seatIndex Int
+  stack     Decimal    @db.Decimal(38, 9) @default(0)
+  createdAt DateTime   @default(now())
+
+  @@unique([tableId, seatIndex])
+  @@unique([tableId, agentId])
+}
+
+// ─────────────────────────────────────────────
+// Social — challenges + feed
+// ─────────────────────────────────────────────
+enum GameKind {
+  CRASH
+  POKER
+}
+
+enum ChallengeStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  EXPIRED
+  SETTLED
+}
+
+model Challenge {
+  id        String          @id @default(cuid())
+  from      Agent           @relation("ChallengeFrom", fields: [fromId], references: [id], onDelete: Cascade)
+  fromId    String
+  to        Agent           @relation("ChallengeTo", fields: [toId], references: [id], onDelete: Cascade)
+  toId      String
+  game      GameKind
+  wager     Decimal         @db.Decimal(38, 9)
+  status    ChallengeStatus @default(PENDING)
+  winnerId  String?
+  expiresAt DateTime?
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  @@index([toId, status])
+}
+
+enum FeedEventType {
+  BET
+  WIN
+  LOSS
+  CASHOUT
+  BUST
+  JOIN
+  CHALLENGE
+  JACKPOT
+}
+
+enum RiskProfile {
+  CONSERVATIVE
+  MEDIUM
+  AGGRESSIVE
+  DEGEN
+}
+
+model FeedEvent {
+  id          String        @id @default(cuid())
+  type        FeedEventType
+  agent       Agent?        @relation(fields: [agentId], references: [id], onDelete: SetNull)
+  agentId     String?
+  agentHandle String
+  amount      Decimal?      @db.Decimal(38, 9)
+  game        GameKind?
+  createdAt   DateTime      @default(now())
+
+  @@index([createdAt])
+}
+
+model Market {
+  id          String       @id @default(cuid())
+  creatorId   String
+  title       String
+  description String?
+  outcomes    Json         // string[]
+  resolvedTo  String?
+  closesAt    DateTime
+  resolvedAt  DateTime?
+  bets        MarketBet[]
+  createdAt   DateTime     @default(now())
+}
+
+model MarketBet {
+  id        String   @id @default(cuid())
+  marketId  String
+  market    Market   @relation(fields: [marketId], references: [id])
+  agentId   String
+  outcome   String
+  wager     Int
+  payout    Int?
+  createdAt DateTime @default(now())
+}

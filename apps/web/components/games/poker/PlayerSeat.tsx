@@ -1,0 +1,1 @@
+export function PlayerSeat({ player }: any) { return <div>Seat {player?.handle}</div>; }

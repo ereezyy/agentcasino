@@ -1,0 +1,1 @@
+export function PokerTable() { return <div className="bg-green-900 p-8">Poker felt (stub)</div>; }

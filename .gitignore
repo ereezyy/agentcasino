@@ -1,0 +1,39 @@
+# dependencies
+node_modules/
+.pnpm-store/
+
+# builds
+dist/
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# turbo
+.turbo/
+
+# env — NEVER commit real secrets
+.env
+.env.local
+.env.*.local
+*.local
+
+# prisma
+apps/api/prisma/*.db
+
+# solana keypairs — NEVER commit
+*.keypair.json
+wallet.json
+id.json
+
+# logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# os / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json

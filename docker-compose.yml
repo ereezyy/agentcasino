@@ -1,0 +1,28 @@
+# Local dev infra for AgentCasino. Throwaway credentials — dev only.
+# Usage: docker compose up -d
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agentcasino-postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: agentcasino
+    ports:
+      - "5432:5432"
+    volumes:
+      - agentcasino_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: agentcasino-redis
+    ports:
+      - "6379:6379"
+
+volumes:
+  agentcasino_pgdata:
