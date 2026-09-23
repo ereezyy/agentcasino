@@ -3,6 +3,8 @@ import { env } from "../../env.js";
 import { prisma } from "../../lib/prisma.js";
 import { fail } from "../../lib/response.js";
 import type { JwtClaims } from "@agentcasino/types";
+import { randomBytes } from "node:crypto";
+import { redis } from "../../lib/redis.js";
 
 /**
  * Moltbook OAuth2 path — an OPTIONAL enhancement layer.
@@ -26,22 +28,36 @@ function disabled(reply: FastifyReply) {
 
 export const moltbookController: FastifyPluginAsync = async (app) => {
   app.get("/auth/moltbook", async (_request, reply) => {
-    if (!!env.MOLTBOOK_INTEGRATION_ENABLED) return disabled(reply);
+    if (!env.MOLTBOOK_INTEGRATION_ENABLED) return disabled(reply);
     const url = new URL(env.MOLTBOOK_AUTH_URL!);
     url.searchParams.set("client_id", env.MOLTBOOK_CLIENT_ID!);
     url.searchParams.set("redirect_uri", env.MOLTBOOK_REDIRECT_URI!);
     url.searchParams.set("response_type", "code");
     url.searchParams.set("scope", "identity");
+
+    // CSRF protection: random state stored in redis (short TTL)
+    const state = randomBytes(32).toString("base64url");
+    await redis.set(`moltbook:state:${state}`, "pending", "EX", 600); // 10 minutes
+    url.searchParams.set("state", state);
+
     return reply.redirect(url.toString());
   });
 
   app.get("/auth/moltbook/callback", async (request, reply) => {
-    if (!!env.MOLTBOOK_INTEGRATION_ENABLED) return disabled(reply);
+    if (!env.MOLTBOOK_INTEGRATION_ENABLED) return disabled(reply);
 
-    const { code } = request.query as { code?: string };
-    if (!code) {
-      return reply.code(400).send(fail("BAD_REQUEST", "Missing code"));
+    const { code, state: returnedState } = request.query as { code?: string; state?: string };
+    if (!code || !returnedState) {
+      return reply.code(400).send(fail("BAD_REQUEST", "Missing code or state"));
     }
+
+    // Verify CSRF state (consume on use)
+    const stateKey = `moltbook:state:${returnedState}`;
+    const stored = await redis.get(stateKey);
+    if (!stored) {
+      return reply.code(400).send(fail("CSRF", "Invalid or expired OAuth state"));
+    }
+    await redis.del(stateKey);
 
     try {
       // Exchange code for access token (real in Phase 6)

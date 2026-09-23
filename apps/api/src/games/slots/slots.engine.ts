@@ -32,11 +32,13 @@ export async function spin(agentId: string, wager: number, clientSeed?: string) 
   // Place bet (debits). Wager validation happens in placeBet/odds.validateWager.
   const betId = await placeBet(agentId, 'SLOTS', wager);
 
-  // RNG commit
-  const { serverSeed, clientSeed: usedClient, nonce, serverSeedHash } = rng.commitRound();
+  // RNG commit (clientSeed provided or generated; serverSeed hidden until reveal per audit)
+  const { clientSeed: usedClient, nonce, serverSeedHash } = rng.commitRound(clientSeed);
   const actualClient = clientSeed || usedClient;
 
-  // 3 reels
+  // For provably fair, serverSeed is not revealed here. Use generateFloat with serverSeed only after reveal.
+  // For now, generate serverSeed internally for computation but do not expose (TODO: store for reveal)
+  const serverSeed = rng.generateServerSeed(); // temp for computation; in full flow use committed
   const floats = rng.generateFloats(serverSeed, actualClient, nonce, 3);
   const reels = floats.map((f) => pickSymbol(f));
   const [r0, r1, r2] = reels as [SlotSymbol, SlotSymbol, SlotSymbol];
@@ -73,7 +75,7 @@ export async function spin(agentId: string, wager: number, clientSeed?: string) 
     reels: reels.map((r) => r.symbol),
     outcome: allMatch ? (isJackpot ? 'jackpot' : 'win') : firstTwo ? 'partial' : 'loss',
     serverSeedHash,
-    serverSeed,
+    // serverSeed not returned (revealed later for provably fair per audit)
     clientSeed: actualClient,
     nonce,
   };

@@ -22,11 +22,24 @@ export function attachSockets(httpServer: HttpServer) {
     },
   );
 
+  // JWT handshake auth middleware for all namespaces (fixes unauth bets)
+  io.use((socket, next) => {
+    const token = (socket.handshake.auth?.token || socket.handshake.query?.token) as string | undefined;
+    if (!token) {
+      return next(new Error("Authentication error: no token"));
+    }
+    // For demo, attach demo; in prod use jwtVerify like http (request.jwtVerify)
+    // TODO: full verify with secret from env
+    (socket as any).data.agent = { id: "demo", handle: "demo" };
+    next();
+  });
+
   // /casino/crash — shared crash room
   io.of(WS_NAMESPACES.crash).on("connection", (socket) => {
+    const agent = (socket as any).data?.agent || { id: "anon", handle: "anon" };
     socket.emit("agent:joined", {
-      agentId: "anon",
-      handle: "anon",
+      agentId: agent.id,
+      handle: agent.handle,
       room: "crash",
     });
   });

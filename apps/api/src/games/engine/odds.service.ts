@@ -60,7 +60,7 @@ export function calculatePayout(wager: number, multiplier: number): number {
 
 export function crashBustPoint(float: number): number {
   if (float >= 0.99) return 1.0
-  const point = 99 / (1 - float)
+  const point = 99 / (1 - float) / 100
   const clamped = Math.max(1.0, point)
   return Math.floor(clamped * 100) / 100
 }

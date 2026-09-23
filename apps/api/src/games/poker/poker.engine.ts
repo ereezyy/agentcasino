@@ -1,5 +1,6 @@
 import * as rng from '../engine/rng.service.js';
 import { placeBet, resolveBet } from '../engine/payout.service.js';
+import { evaluateHand, compareHands, Card, Suit } from './poker.evaluator.js';
 
 const rooms = new Map();
 

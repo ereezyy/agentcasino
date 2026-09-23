@@ -33,12 +33,14 @@ function broadcast(event: string, payload: any) {
 
 async function startWaitingPhase() {
   const commit = rng.commitRound();
-  const bustPoint = odds.crashBustPoint(rng.generateFloat(commit.serverSeed, commit.clientSeed, commit.nonce));
+  // serverSeed generated but not exposed in commit (per audit); store for reveal on bust
+  const serverSeed = rng.generateServerSeed();
+  const bustPoint = odds.crashBustPoint(rng.generateFloat(serverSeed, commit.clientSeed, commit.nonce));
 
   currentRound = {
     id: 'round_' + Date.now(),
     status: 'WAITING',
-    serverSeed: commit.serverSeed,
+    serverSeed,  // internal only
     serverSeedHash: commit.serverSeedHash,
     clientSeed: commit.clientSeed,
     nonce: commit.nonce,

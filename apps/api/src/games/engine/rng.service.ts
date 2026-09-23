@@ -60,21 +60,20 @@ export function verifyResult(
   return Math.abs(computed - expectedFloat) < 1e-9
 }
 
-export function commitRound(): {
+export function commitRound(clientSeed?: string): {
   serverSeedHash: string
-  serverSeed: string
   clientSeed: string
   nonce: number
 } {
   const serverSeed = generateServerSeed()
-  const clientSeed = generateClientSeed()
+  const cSeed = clientSeed || generateClientSeed()
   const nonce = 0
   const serverSeedHash = hashSeed(serverSeed)
 
+  // Do not reveal serverSeed until after round (per audit for provably fair)
   return {
     serverSeedHash,
-    serverSeed,
-    clientSeed,
+    clientSeed: cSeed,
     nonce,
   }
 }

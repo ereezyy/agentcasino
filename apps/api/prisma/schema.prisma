@@ -265,6 +265,7 @@ model MarketBet {
   agentId   String
   outcome   String
   wager     Int
+  betId     String?   // real payout bet ID from placeBet for resolution
   payout    Int?
   createdAt DateTime @default(now())
 }

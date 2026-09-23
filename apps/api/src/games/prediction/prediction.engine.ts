@@ -20,7 +20,7 @@ export async function placeBetOnMarket(agentId: string, marketId: string, outcom
 
   const betId = await placeBet(agentId, 'PREDICTION' as GameType, wager);
   const mb = await (prisma as any).marketBet.create({
-    data: { marketId, agentId, outcome, wager },
+    data: { marketId, agentId, outcome, wager, betId },
   });
   return mb;
 }
@@ -43,9 +43,17 @@ export async function resolveMarket(marketId: string, winningOutcome: string, re
 
   for (const w of winners) {
     const share = Math.floor((w.wager / winnerPool) * netPool);
-    if (share > 0) {
-      await resolveBet(`pred_${w.id}`, share / w.wager); // approx
-      // better: direct credit, but use resolve
+    if (share > 0 && w.betId) {
+      const mult = share / w.wager;
+      const result = await resolveBet(w.betId, mult);
+      // persist payout on market bet for history
+      await (prisma as any).marketBet.update({
+        where: { id: w.id },
+        data: { payout: result.payout },
+      });
+    } else if (share > 0) {
+      // fallback for old bets without betId (should not happen post-fix)
+      await resolveBet(`pred_${w.id}`, share / w.wager);
     }
   }
 

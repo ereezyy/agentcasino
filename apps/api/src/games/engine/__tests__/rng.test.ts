@@ -52,16 +52,13 @@ describe('RNG Service (provably fair)', () => {
     }
   })
 
-  it('commitRound returns a valid hash + seeds', () => {
+  it('commitRound returns a valid hash + clientSeed (serverSeed hidden until reveal)', () => {
     const committed = commitRound()
 
     expect(committed.serverSeedHash).toHaveLength(64)
-    expect(committed.serverSeed).toHaveLength(64)
     expect(committed.clientSeed.length).toBeGreaterThan(10)
     expect(committed.nonce).toBe(0)
-
-    // Hash should match the seed
-    expect(hashSeed(committed.serverSeed)).toBe(committed.serverSeedHash)
+    // serverSeed not returned from commit (revealed later via revealRound)
   })
 })
 

@@ -34,7 +34,9 @@ export class BotAgent {
           try {
             const betId = await placeBet(agent.id, this.config.game as any, wager);
             const float = rng.generateFloat(rng.generateServerSeed(), 'bot', Date.now());
-            const mult = 1 + float * 2; // simple
+            // derive real outcome using house edge (not always win)
+            const raw = 1 + float * (this.config.game === 'CRASH' ? 9 : 4);
+            const mult = require('../games/engine/odds.service.js').applyHouseEdge(raw, this.config.game as any);
             await resolveBet(betId, mult);
             console.log({ service: 'agentcasino-api', event: 'BOT', action: 'bet', handle: this.config.handle, wager, mult });
           } catch (e) {
