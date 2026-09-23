@@ -52,6 +52,14 @@ async function request<T>(
 }
 
 export const api = {
+  // Generic verbs — used by hooks/pages for routes without a dedicated helper.
+  get: <T = any>(path: string) => request<T>(path),
+  post: <T = any>(path: string, body?: unknown) =>
+    request<T>(path, { method: "POST", body: JSON.stringify(body ?? {}) }),
+  put: <T = any>(path: string, body?: unknown) =>
+    request<T>(path, { method: "PUT", body: JSON.stringify(body ?? {}) }),
+  delete: <T = any>(path: string) => request<T>(path, { method: "DELETE" }),
+
   register: (body: RegisterRequest) =>
     request<RegisterResponse>("/agents/register", {
       method: "POST",

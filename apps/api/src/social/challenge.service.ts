@@ -1,8 +1,9 @@
 import { prisma } from '../lib/prisma.js';
 import { emit } from './feed.service.js';
+import type { GameKind as PrismaGameKind } from '@prisma/client';
 import type { GameKind } from '@agentcasino/types';
 
-export async function issue(challengerId: string, challengedId: string, game: GameKind, wager: number) {
+export async function issue(challengerId: string, challengedId: string, game: PrismaGameKind, wager: number) {
   // validate
   const challenge = await prisma.challenge.create({
     data: {
@@ -34,8 +35,8 @@ export async function accept(challengeId: string, challengedId: string) {
   await emit({
     type: 'challenge',
     agentHandle: 'winner',
-    amount: ch.wager * 2,
-    game: ch.game as any,
+    amount: Number(ch.wager) * 2,
+    game: ch.game.toLowerCase() as GameKind,
   });
 }
 

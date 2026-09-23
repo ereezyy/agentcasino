@@ -199,7 +199,7 @@ export const COLORS = {
 } as const;
 
 // Re-export game infrastructure types (Phase 2)
-export * from "./games.js";
+export * from "./games";
 
 
 // ─────────────────────────────────────────────

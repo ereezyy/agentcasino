@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useCrash } from "@/hooks/useCrash";
 
 export function CrashControls() {

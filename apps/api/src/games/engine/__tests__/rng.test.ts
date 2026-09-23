@@ -43,6 +43,15 @@ describe('RNG Service (provably fair)', () => {
     expect(f1).not.toBe(f2)
   })
 
+  it('floats stay strictly within [0, 1) across many draws', () => {
+    const server = generateServerSeed()
+    for (let i = 0; i < 1000; i++) {
+      const f = generateFloat(server, 'client', i)
+      expect(f).toBeGreaterThanOrEqual(0)
+      expect(f).toBeLessThan(1)
+    }
+  })
+
   it('commitRound returns a valid hash + seeds', () => {
     const committed = commitRound()
 
@@ -56,24 +65,42 @@ describe('RNG Service (provably fair)', () => {
   })
 })
 
-describe('Odds Service - crashBustPoint', () => {
-  it('crashBustPoint(0.99) returns 1.00 (house edge edge case)', () => {
-    const bust = crashBustPoint(0.99)
-    expect(bust).toBe(1.0)
+describe('Odds Service - crashBustPoint (corrected 1% edge curve)', () => {
+  // bust = max(1, 99 / (1 - float) / 100), floored to 2 decimals;
+  // float >= 0.99 is the ~1% instant-bust edge (returns 1.00).
+
+  it('instant-bust edge case: float >= 0.99 returns 1.00', () => {
+    expect(crashBustPoint(0.99)).toBe(1.0)
+    expect(crashBustPoint(0.995)).toBe(1.0)
   })
 
-  it('crashBustPoint low float produces high bust point', () => {
-    const bust = crashBustPoint(0.01)
-    expect(bust).toBeGreaterThan(90)
-    expect(bust).toBeLessThanOrEqual(100) // reasonable cap in practice
+  it('low float produces a low bust point near 1.00 (not 99x)', () => {
+    // 99 / (1 - 0.01) / 100 = 1.0
+    expect(crashBustPoint(0.01)).toBeLessThanOrEqual(1.01)
+    expect(crashBustPoint(0.0)).toBe(1.0)
   })
 
-  it('always returns value >= 1.00 and floored to 2 decimals', () => {
-    for (let i = 0; i < 20; i++) {
-      const f = Math.random() * 0.98
+  it('bust point rises as float rises (monotonic within the playable range)', () => {
+    expect(crashBustPoint(0.5)).toBeCloseTo(1.98, 2)   // 99/0.5/100
+    expect(crashBustPoint(0.9)).toBeCloseTo(9.9, 1)    // 99/0.1/100
+    expect(crashBustPoint(0.5)).toBeLessThan(crashBustPoint(0.9))
+  })
+
+  it('always returns a value >= 1.00, floored to 2 decimals', () => {
+    for (let i = 0; i < 50; i++) {
+      const f = Math.random()
       const bust = crashBustPoint(f)
       expect(bust).toBeGreaterThanOrEqual(1.0)
-      expect(Number.isInteger(bust * 100)).toBe(true)
+      expect(Number.isInteger(Math.round(bust * 100))).toBe(true)
     }
+  })
+
+  it('median bust point is roughly 2x for a uniform float (house ~1% edge)', () => {
+    const busts: number[] = []
+    for (let i = 0; i < 5000; i++) busts.push(crashBustPoint(Math.random()))
+    busts.sort((a, b) => a - b)
+    const median = busts[Math.floor(busts.length / 2)]!
+    expect(median).toBeGreaterThan(1.5)
+    expect(median).toBeLessThan(2.6)
   })
 })

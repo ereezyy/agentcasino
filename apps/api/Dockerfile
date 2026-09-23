@@ -1,5 +1,7 @@
 FROM node:20-alpine AS base
 WORKDIR /app
+# CI=true makes pnpm non-interactive (no modules-purge confirmation prompt in build stage).
+ENV CI=true
 RUN npm install -g pnpm
 
 FROM base AS deps
@@ -14,7 +16,6 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm --filter @agentcasino/types build
-RUN pnpm --filter @agentcasino/moltbook-sdk build
 RUN pnpm --filter @agentcasino/api build
 
 FROM node:20-alpine AS runner
