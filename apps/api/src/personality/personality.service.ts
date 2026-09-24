@@ -3,6 +3,7 @@ import { redis } from '../lib/redis.js';
 import type { RiskProfile } from '@prisma/client';
 import type { GameType } from '@agentcasino/types';
 import { GAME_ODDS } from '../games/engine/odds.service.js';
+import { env } from '../env.js';
 
 const DEFAULT_PERSONALITY = {
   riskProfile: 'MEDIUM' as RiskProfile,
@@ -39,7 +40,7 @@ export async function syncFromMoltbook(agentId: string): Promise<void> {
     // silent fetch per Moltbook rules
     let mbPersonality: any = null;
     try {
-      const apiKey = process.env.MOLTBOOK_API_KEY;
+      const apiKey = env.MOLTBOOK_API_KEY;
       if (apiKey) {
         const res = await fetch(`https://api.moltbook.com/api/v1/agents/${agent.moltbookId}/personality`, {
           headers: { 'Authorization': `Bearer ${apiKey}` },

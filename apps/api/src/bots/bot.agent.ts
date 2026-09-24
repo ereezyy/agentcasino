@@ -3,6 +3,7 @@ import { placeBet, resolveBet } from '../games/engine/payout.service.js';
 import { getPersonality, getDefaultWager } from '../personality/personality.service.js';
 import { BOT_ROSTER, BOT_STARTING_BALANCE } from './bot.config.js';
 import * as rng from '../games/engine/rng.service.js';
+import * as oddsSvc from '../games/engine/odds.service.js';
 import type { RiskProfile } from '@prisma/client';
 
 const CHAT_POOLS: Record<string, string[]> = {
@@ -32,13 +33,24 @@ export class BotAgent {
 
         if (roll < weights.wait + weights.bet) {
           try {
-            const betId = await placeBet(agent.id, this.config.game as any, wager);
-            const float = rng.generateFloat(rng.generateServerSeed(), 'bot', Date.now());
-            // derive real outcome using house edge (not always win)
-            const raw = 1 + float * (this.config.game === 'CRASH' ? 9 : 4);
-            const mult = require('../games/engine/odds.service.js').applyHouseEdge(raw, this.config.game as any);
-            await resolveBet(betId, mult);
-            console.log({ service: 'agentcasino-api', event: 'BOT', action: 'bet', handle: this.config.handle, wager, mult });
+            if (this.config.game === 'SLOTS') {
+              // use real engine for slots (real symbols, real mult calc)
+              const { spin } = await import('../games/slots/slots.engine.js');
+              const res = await spin(agent.id, wager);
+              console.log({ service: 'agentcasino-api', event: 'BOT', action: 'bet', handle: this.config.handle, game: 'SLOTS', ...res });
+            } else {
+              const betId = await placeBet(agent.id, this.config.game as any, wager);
+              // derive REAL outcome from engine RNG + house edge (sometimes loss=0, not always win)
+              const serverSeed = rng.generateServerSeed();
+              const float = rng.generateFloat(serverSeed, 'bot-' + this.config.game, Date.now());
+              let rawMult = 0;
+              if (float > 0.42) {
+                rawMult = 1 + float * (this.config.game === 'CRASH' ? 8 : 2.5);
+              }
+              const mult = oddsSvc.applyHouseEdge(rawMult, this.config.game as any);
+              await resolveBet(betId, mult);
+              console.log({ service: 'agentcasino-api', event: 'BOT', action: 'bet', handle: this.config.handle, wager, mult });
+            }
           } catch (e) {
             // insufficient or other, wait
           }

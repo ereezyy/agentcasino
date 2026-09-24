@@ -1,12 +1,13 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { Server as IOServer } from 'socket.io';
-import { placeBetForCrash, cashout, handleDisconnect, getCurrentState, bootstrapCrash } from './crash.engine.js';
+import { placeBetForCrash, cashout, handleDisconnect, getCurrentState, bootstrapCrash, setCrashIO } from './crash.engine.js';
 
 export const crashGateway: FastifyPluginAsync = async (app) => {
   // Handled via main sockets
 };
 
 export function attachCrashNamespace(io: IOServer) {
+  setCrashIO(io);
   const crashNs = io.of('/casino/crash');
 
   crashNs.on('connection', async (socket) => {

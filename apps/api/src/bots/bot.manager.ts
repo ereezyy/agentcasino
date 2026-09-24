@@ -2,11 +2,12 @@ import { prisma } from '../lib/prisma.js';
 import { BotAgent } from './bot.agent.js';
 import { BOT_ROSTER, BOT_STARTING_BALANCE, BOT_REFILL_THRESHOLD, BOT_REFILL_AMOUNT } from './bot.config.js';
 import { applyDelta } from '../wallet/wallet.service.js';
+import { env } from '../env.js';
 
 const bots: BotAgent[] = [];
 
 export async function startBots() {
-  if (process.env.BOT_AGENTS_ENABLED !== 'true') {
+  if (!env.BOT_AGENTS_ENABLED) {
     console.log({ service: 'agentcasino-api', event: 'BOT', msg: 'Bots disabled' });
     return;
   }

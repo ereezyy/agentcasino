@@ -8,6 +8,8 @@ import type {
 import { corsOrigins } from "../env.js";
 import { attachCrashNamespace } from "../games/crash/crash.gateway.js";
 import { attachFeedNamespace } from "../social/feed.gateway.js";
+import jwt from "jsonwebtoken";
+import { env } from "../env.js";
 
 /**
  * Attaches Socket.io to the Fastify HTTP server and registers the
@@ -28,10 +30,16 @@ export function attachSockets(httpServer: HttpServer) {
     if (!token) {
       return next(new Error("Authentication error: no token"));
     }
-    // For demo, attach demo; in prod use jwtVerify like http (request.jwtVerify)
-    // TODO: full verify with secret from env
-    (socket as any).data.agent = { id: "demo", handle: "demo" };
-    next();
+    try {
+      const claims = jwt.verify(token, env.JWT_SECRET) as { sub: string; handle: string };
+      if (!claims?.sub) {
+        return next(new Error("Authentication error: invalid claims"));
+      }
+      (socket as any).data.agent = { id: claims.sub, handle: claims.handle };
+      next();
+    } catch (err) {
+      return next(new Error("Authentication error: invalid token"));
+    }
   });
 
   // /casino/crash — shared crash room

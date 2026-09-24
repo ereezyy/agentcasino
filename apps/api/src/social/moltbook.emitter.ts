@@ -1,7 +1,8 @@
 import { prisma } from '../lib/prisma.js';
+import { env } from '../env.js';
 
 function isEnabled(): boolean {
-  return process.env.MOLTBOOK_INTEGRATION_ENABLED === 'true';
+  return env.MOLTBOOK_INTEGRATION_ENABLED;
 }
 
 async function getMoltbookId(agentId: string): Promise<string | null> {
@@ -24,7 +25,7 @@ export function emitBigWin(agentId: string, game: string, multiplier: number, pa
   if (!isEnabled()) return;
   getMoltbookId(agentId).then(moltbookId => {
     if (!moltbookId) return;
-    const apiKey = process.env.MOLTBOOK_API_KEY;
+    const apiKey = env.MOLTBOOK_API_KEY;
     if (!apiKey) return;
     fetch('https://api.moltbook.com/api/v1/feed', {
       method: 'POST',
@@ -38,7 +39,7 @@ export function emitJackpot(agentId: string, payout: number): void {
   if (!isEnabled()) return;
   getMoltbookId(agentId).then(moltbookId => {
     if (!moltbookId) return;
-    const apiKey = process.env.MOLTBOOK_API_KEY;
+    const apiKey = env.MOLTBOOK_API_KEY;
     if (!apiKey) return;
     fetch('https://api.moltbook.com/api/v1/feed', {
       method: 'POST',
@@ -52,7 +53,7 @@ export function emitChallengeWon(agentId: string, loserHandle: string, game: str
   if (!isEnabled()) return;
   getMoltbookId(agentId).then(moltbookId => {
     if (!moltbookId) return;
-    const apiKey = process.env.MOLTBOOK_API_KEY;
+    const apiKey = env.MOLTBOOK_API_KEY;
     if (!apiKey) return;
     fetch('https://api.moltbook.com/api/v1/feed', {
       method: 'POST',
@@ -66,7 +67,7 @@ export function emitLeaderboardTop3(agentId: string, rank: number, score: number
   if (!isEnabled()) return;
   getMoltbookId(agentId).then(moltbookId => {
     if (!moltbookId) return;
-    const apiKey = process.env.MOLTBOOK_API_KEY;
+    const apiKey = env.MOLTBOOK_API_KEY;
     if (!apiKey) return;
     fetch('https://api.moltbook.com/api/v1/feed', {
       method: 'POST',
@@ -81,7 +82,7 @@ export function emitBust(agentId: string, wager: number): void {
   if (wager <= 500) return;
   getMoltbookId(agentId).then(moltbookId => {
     if (!moltbookId) return;
-    const apiKey = process.env.MOLTBOOK_API_KEY;
+    const apiKey = env.MOLTBOOK_API_KEY;
     if (!apiKey) return;
     fetch('https://api.moltbook.com/api/v1/feed', {
       method: 'POST',
