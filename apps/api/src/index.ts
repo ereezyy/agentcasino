@@ -15,6 +15,7 @@ import { registerRateLimits, rateLimitConfigs } from "./middleware/rate-limit.js
 import { startBots } from "./bots/bot.manager.js";
 import { predictionController } from "./games/prediction/prediction.controller.js";
 import { racingController } from "./games/racing/racing.controller.js";
+import { challengesController } from "./social/challenges.controller.js";
 import { pokerController } from "./games/poker/poker.controller.js";
 
 async function main() {
@@ -63,6 +64,7 @@ async function main() {
   await app.register(predictionController);
   await app.register(racingController);
   await app.register(pokerController);
+  await app.register(challengesController);
 
   // Socket.io shares Fastify's underlying HTTP server.
   await app.ready();

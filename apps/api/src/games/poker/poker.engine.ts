@@ -53,6 +53,27 @@ export function startHand(roomId: string) {
   r.pot = 0;
 }
 
+export function getRoomState(roomId: string) {
+  const r = rooms.get(roomId);
+  if (!r) return null;
+  return {
+    roomId: r.roomId,
+    phase: r.phase,
+    smallBlind: r.smallBlind,
+    bigBlind: r.bigBlind,
+    pot: r.pot,
+    players: r.players.map(
+      (p: { agentId: string; handle: string; chips: number; folded: boolean }) => ({
+        agentId: p.agentId,
+        handle: p.handle,
+        chips: p.chips,
+        folded: p.folded,
+      })
+    ),
+    community: r.community,
+  };
+}
+
 export function playerAction(roomId: string, agentId: string, action: string, amount?: number) {
   const r = rooms.get(roomId);
   if (!r) return;

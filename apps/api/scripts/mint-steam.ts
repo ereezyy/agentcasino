@@ -8,7 +8,7 @@
  *   SOLANA_MINT_AUTHORITY_KEYPAIR  (path to a keypair JSON — keep OUT of git),
  *   STEAM_TOKEN_DECIMALS
  *
- * Prints the new mint address. Put it in STEAM_TOKEN_MINT afterwards.
+ * Prints the new mint address. Put it in STEAM_MINT_ADDRESS afterwards.
  * Devnet only until Eddy signs off on mainnet.
  */
 import { readFileSync } from "node:fs";

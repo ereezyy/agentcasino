@@ -1,6 +1,5 @@
 import type { Server as HttpServer } from "node:http";
 import { Server as IOServer } from "socket.io";
-import { WS_NAMESPACES } from "@agentcasino/types";
 import type {
   ClientToServerEvents,
   ServerToClientEvents,
@@ -8,6 +7,8 @@ import type {
 import { corsOrigins } from "../env.js";
 import { attachCrashNamespace } from "../games/crash/crash.gateway.js";
 import { attachFeedNamespace } from "../social/feed.gateway.js";
+import { attachPokerNamespace } from "../games/poker/poker.gateway.js";
+import { attachChallengesNamespace } from "../social/challenges.gateway.js";
 import jwt from "jsonwebtoken";
 import { env } from "../env.js";
 
@@ -42,34 +43,12 @@ export function attachSockets(httpServer: HttpServer) {
     }
   });
 
-  // /casino/crash — shared crash room
-  io.of(WS_NAMESPACES.crash).on("connection", (socket) => {
-    const agent = (socket as any).data?.agent || { id: "anon", handle: "anon" };
-    socket.emit("agent:joined", {
-      agentId: agent.id,
-      handle: agent.handle,
-      room: "crash",
-    });
-  });
-
-  // /casino/poker — private tables via socket rooms keyed by roomId
-  io.of(WS_NAMESPACES.poker).on("connection", (socket) => {
-    const roomId = socket.handshake.query.roomId;
-    if (typeof roomId === "string") void socket.join(roomId);
-  });
-
-  // /casino/feed — global social feed
-  io.of(WS_NAMESPACES.feed).on("connection", () => {
-    /* subscription handled in feed phase */
-  });
-
-  // /casino/challenges — challenge notifications
-  io.of(WS_NAMESPACES.challenges).on("connection", () => {
-    /* per-agent rooms in challenge phase */
-  });
-
+  // Namespaces are attached by their dedicated gateways (single
+  // connection handler each — never double-register here).
   attachCrashNamespace(io);
   attachFeedNamespace(io);
+  attachPokerNamespace(io);
+  attachChallengesNamespace(io);
 
   return io;
 }
