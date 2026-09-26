@@ -18,8 +18,10 @@ function shuffleWithRng(deck: Card[], seedBase: string): Card[] {
   const n = shuffled.length;
   const floats = rng.generateFloats(seedBase, 'poker-deal', 0, n);
   for (let i = n - 1; i > 0; i--) {
-    const j = Math.floor(floats[i] * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    const j = Math.floor((floats[i] ?? 0) * (i + 1));
+    const tmp = shuffled[i]!;
+    shuffled[i] = shuffled[j]!;
+    shuffled[j] = tmp;
   }
   return shuffled;
 }
@@ -78,7 +80,7 @@ export async function resolveShowdown(roomId: string) {
 
   if (results.length === 0) return;
 
-  results.sort((a, b) => b.score - a.score);
+  results.sort((a: { score: number }, b: { score: number }) => b.score - a.score);
   const top = results[0];
   const winner = top.player;
 

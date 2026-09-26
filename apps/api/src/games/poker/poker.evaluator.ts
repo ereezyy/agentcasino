@@ -1,7 +1,7 @@
 export type Suit = 'H' | 'D' | 'C' | 'S';
 export type Card = { suit: Suit; value: number }; // 2-14 (J=11,Q=12,K=13,A=14)
 
-const RANK_NAMES: Record<string, string> = {
+const RANK_NAMES = {
   ROYAL_FLUSH: 'Royal Flush',
   STRAIGHT_FLUSH: 'Straight Flush',
   FOUR_KIND: 'Four of a Kind',
@@ -12,7 +12,7 @@ const RANK_NAMES: Record<string, string> = {
   TWO_PAIR: 'Two Pair',
   ONE_PAIR: 'One Pair',
   HIGH_CARD: 'High Card',
-};
+} as const;
 
 export function evaluateHand(cards: Card[]): { rank: string; score: number; description: string } {
   if (cards.length < 5) {
@@ -32,11 +32,11 @@ export function evaluateHand(cards: Card[]): { rank: string; score: number; desc
   const isStraight = checkStraight(values);
 
   // royal flush
-  if (isFlush && isStraight && values[0] === 14 && values[4] === 10) {
+  if (isFlush && isStraight && sorted[0]?.value === 14 && sorted[4]?.value === 10) {
     return { rank: 'ROYAL_FLUSH', score: 9000000, description: RANK_NAMES.ROYAL_FLUSH };
   }
   if (isFlush && isStraight) {
-    return { rank: 'STRAIGHT_FLUSH', score: 8000000 + values[0]*100, description: RANK_NAMES.STRAIGHT_FLUSH };
+    return { rank: 'STRAIGHT_FLUSH', score: 8000000 + (values[0] ?? 0)*100, description: RANK_NAMES.STRAIGHT_FLUSH };
   }
   if (countVals[0] === 4) {
     const quad = parseInt(Object.keys(counts).find(k=>counts[+k]===4)!);
@@ -49,27 +49,27 @@ export function evaluateHand(cards: Card[]): { rank: string; score: number; desc
     return { rank: 'FULL_HOUSE', score: 6000000 + three*100 + pair, description: RANK_NAMES.FULL_HOUSE };
   }
   if (isFlush) {
-    const high = values[0];
+    const high = values[0] ?? 0;
     return { rank: 'FLUSH', score: 5000000 + high*100, description: RANK_NAMES.FLUSH };
   }
   if (isStraight) {
-    return { rank: 'STRAIGHT', score: 4000000 + values[0]*100, description: RANK_NAMES.STRAIGHT };
+    return { rank: 'STRAIGHT', score: 4000000 + (values[0] ?? 0)*100, description: RANK_NAMES.STRAIGHT };
   }
   if (countVals[0] === 3) {
     const three = parseInt(Object.keys(counts).find(k=>counts[+k]===3)!);
     const kickers = values.filter(v=>v!==three).slice(0,2);
-    const kscore = kickers[0]*10 + (kickers[1]||0);
+    const kscore = (kickers[0] ?? 0)*10 + (kickers[1] ?? 0);
     return { rank: 'THREE_KIND', score: 3000000 + three*100 + kscore, description: RANK_NAMES.THREE_KIND };
   }
   if (countVals[0] === 2 && countVals[1] === 2) {
     const pairs = Object.keys(counts).filter(k=>counts[+k]===2).map(Number).sort((a,b)=>b-a);
     const kicker = Math.max(...values.filter(v => !pairs.includes(v)));
-    return { rank: 'TWO_PAIR', score: 2000000 + pairs[0]*1000 + pairs[1]*10 + kicker, description: RANK_NAMES.TWO_PAIR };
+    return { rank: 'TWO_PAIR', score: 2000000 + (pairs[0] ?? 0)*1000 + (pairs[1] ?? 0)*10 + kicker, description: RANK_NAMES.TWO_PAIR };
   }
   if (countVals[0] === 2) {
     const pair = parseInt(Object.keys(counts).find(k=>counts[+k]===2)!);
     const kickers = values.filter(v=>v!==pair).slice(0,3);
-    const kscore = kickers[0]*100 + kickers[1]*10 + (kickers[2]||0);
+    const kscore = (kickers[0] ?? 0)*100 + (kickers[1] ?? 0)*10 + (kickers[2] ?? 0);
     return { rank: 'ONE_PAIR', score: 1000000 + pair*1000 + kscore, description: RANK_NAMES.ONE_PAIR };
   }
   // high card
@@ -83,7 +83,7 @@ function checkStraight(vals: number[]): boolean {
   for (let i=0; i<=uniq.length-5; i++) {
     let seq = true;
     for (let j=1; j<5; j++) {
-      if (uniq[i+j-1] -1 !== uniq[i+j]) { seq=false; break; }
+      if ((uniq[i+j-1] ?? -1) -1 !== uniq[i+j]) { seq=false; break; }
     }
     if (seq) return true;
   }

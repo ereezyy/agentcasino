@@ -6,10 +6,6 @@ import type {
   SessionResponse,
   TransactionDTO,
   WalletDTO,
-  CrashBetRequest,
-  CrashBetResponse,
-  CrashCashoutResponse,
-  CrashRoundDTO,
 } from "@agentcasino/types";
 import { useAgentStore } from "@/store/agent.store";
 
@@ -79,15 +75,8 @@ export const api = {
       `/wallet/history?page=${page}&pageSize=${pageSize}`,
     ),
 
-  // Crash Phase 2
-  crashBet: (body: CrashBetRequest) =>
-    request<CrashBetResponse>("/crash/bet", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-  crashCashout: () =>
-    request<CrashCashoutResponse>("/crash/cashout", { method: "POST" }),
-  getCrashRound: () => request<CrashRoundDTO>("/crash/round"),
+  // Crash is socket-only (/casino/crash via useCrash) — no HTTP bet routes exist.
+
 
   // Prediction (Phase 9)
   createMarket: (body: any) => request<any>("/markets/create", { method: "POST", body: JSON.stringify(body) }),

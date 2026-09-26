@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "@/lib/api.client";
 
 declare global {
@@ -18,6 +18,7 @@ export function useSolanaConnect() {
   const [error, setError] = useState<string | null>(null);
 
   const getProvider = () => {
+    if (typeof window === "undefined") return null;
     if (window.solana?.isPhantom) return window.solana;
     if (window.backpack) return window.backpack;
     return null;
@@ -73,6 +74,11 @@ export function useSolanaConnect() {
 
   // auto detect if already connected via store or fetch
   // simplified
+  const [hasWallet, setHasWallet] = useState(false);
+  useEffect(() => {
+    setHasWallet(!!getProvider());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  return { status, publicKey, connect, disconnect, error, hasWallet: !!getProvider() };
+  return { status, publicKey, connect, disconnect, error, hasWallet };
 }
