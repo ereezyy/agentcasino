@@ -1,16 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SlotReels } from "@/components/games/slots/SlotReels";
 import { SlotControls } from "@/components/games/slots/SlotControls";
 import { WalletHUD } from "@/components/hud/WalletHUD";
 import { api } from "@/lib/api.client";
+import { useWalletStore } from "@/store/wallet.store";
 
 export default function SlotsPage() {
   const [reels, setReels] = useState(["🍒", "🍋", "🔔"]);
   const [spinning, setSpinning] = useState(false);
   const [lastResults, setLastResults] = useState<string[][]>([]);
   const [result, setResult] = useState<any>(null);
+  const balance = useWalletStore((s) => s.balance);
+  const fetchBalance = useWalletStore((s) => s.fetchBalance);
+  const setBalance = useWalletStore((s) => s.setBalance);
+
+  useEffect(() => {
+    void fetchBalance();
+  }, [fetchBalance]);
 
   const handleSpin = async (wager: number, clientSeed?: string) => {
     setSpinning(true);
@@ -22,7 +30,7 @@ export default function SlotsPage() {
         setReels(res.data.reels);
         setResult(res.data);
         setLastResults(prev => [res.data.reels, ...prev].slice(0, 10));
-        // TODO: animate balance via wallet store
+        if (typeof res.data.newBalance === "number") setBalance(res.data.newBalance);
       }
     } catch (e) {
       console.error(e);
@@ -44,7 +52,7 @@ export default function SlotsPage() {
 
           <div className="mt-6">
             <SlotControls
-              balance={1000} // TODO: from store
+              balance={balance}
               onSpin={handleSpin}
               spinning={spinning}
               lastResults={lastResults}

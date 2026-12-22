@@ -4,9 +4,13 @@ primary_region = 'ord'
 [build]
   dockerfile = 'apps/api/Dockerfile'
 
+[deploy]
+  release_command = 'npx prisma migrate deploy'
+
 [env]
   NODE_ENV = 'production'
   PORT = '4000'
+  API_HOST = '0.0.0.0'
 
 [http_service]
   internal_port = 4000
@@ -14,6 +18,13 @@ primary_region = 'ord'
   auto_stop_machines = true
   auto_start_machines = true
   min_machines_running = 1
+
+  [[http_service.checks]]
+    interval = '15s'
+    timeout = '5s'
+    grace_period = '20s'
+    method = 'GET'
+    path = '/health'
 
 [[vm]]
   memory = '512mb'

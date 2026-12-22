@@ -2,6 +2,7 @@ import { placeBet, resolveBet } from '../engine/payout.service.js';
 import * as rng from '../engine/rng.service.js';
 import * as odds from '../engine/odds.service.js';
 import { emit } from '../../social/feed.service.js';
+import { handleFor } from '../../lib/agentHandle.js';
 
 type SlotSymbol = { symbol: string; weight: number; payout: number };
 
@@ -62,9 +63,10 @@ export async function spin(agentId: string, wager: number, clientSeed?: string) 
 
   // Emit feed for big wins
   if (multiplier >= 5 || isJackpot) {
+    const agentHandle = await handleFor(agentId);
     await emit({
       type: isJackpot ? 'jackpot' : 'win',
-      agentHandle: 'agent', // TODO: fetch handle
+      agentHandle,
       amount: result.payout,
       game: 'slots' as any,
     });

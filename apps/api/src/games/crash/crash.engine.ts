@@ -2,6 +2,7 @@ import * as rng from '../engine/rng.service.js';
 import * as odds from '../engine/odds.service.js';
 import { placeBet, resolveBet, refundBet } from '../engine/payout.service.js';
 import { emit } from '../../social/feed.service.js';
+import { handleFor } from '../../lib/agentHandle.js';
 
 type RoundStatus = 'WAITING' | 'RUNNING' | 'BUSTED';
 
@@ -151,14 +152,16 @@ export async function cashout(agentId: string) {
   const result = await resolveBet(bet.betId, multiplier);
   bet.cashedOut = multiplier;
 
+  const agentHandle = await handleFor(agentId);
+
   broadcast('crash:cashout', {
-    agentHandle: 'agent',
+    agentHandle,
     multiplier: Math.round(multiplier * 100) / 100,
     payout: result.payout,
   });
 
   if (multiplier >= 5) {
-    await emit({ type: 'cashout', agentHandle: 'agent', amount: result.payout, game: 'crash' as any });
+    await emit({ type: 'cashout', agentHandle, amount: result.payout, game: 'crash' as any });
   }
 
   return result;

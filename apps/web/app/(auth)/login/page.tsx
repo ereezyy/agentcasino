@@ -13,7 +13,7 @@ export default function LoginPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const MOLTBOOK_ENABLED = false; // TODO: read from env or config in Phase 6
+  const MOLTBOOK_ENABLED = process.env.NEXT_PUBLIC_MOLTBOOK_ENABLED === "true";
 
   async function handleNativeLogin(e: React.FormEvent) {
     e.preventDefault();
