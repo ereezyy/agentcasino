@@ -1,5 +1,6 @@
 import type { Server as IOServer } from 'socket.io';
 import { setChallengesIO } from './challenge.service.js';
+import { agentAuthMiddleware } from '../sockets/socket-auth.js';
 
 /**
  * /casino/challenges socket namespace. Each authenticated agent is put
@@ -9,6 +10,7 @@ import { setChallengesIO } from './challenge.service.js';
 export function attachChallengesNamespace(io: IOServer) {
   setChallengesIO(io);
   const challengesNs = io.of('/casino/challenges');
+  challengesNs.use(agentAuthMiddleware);
 
   challengesNs.on('connection', (socket) => {
     const agent = (socket as any).data?.agent;

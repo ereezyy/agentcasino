@@ -1,5 +1,6 @@
 import type { Server as IOServer } from 'socket.io';
 import { joinRoom, startHand, playerAction, resolveShowdown, getRoomState } from './poker.engine.js';
+import { agentAuthMiddleware } from '../../sockets/socket-auth.js';
 
 /**
  * /casino/poker socket namespace. Rooms are keyed by roomId via socket
@@ -8,6 +9,7 @@ import { joinRoom, startHand, playerAction, resolveShowdown, getRoomState } from
  */
 export function attachPokerNamespace(io: IOServer) {
   const pokerNs = io.of('/casino/poker');
+  pokerNs.use(agentAuthMiddleware);
 
   pokerNs.on('connection', async (socket) => {
     const agent = (socket as any).data?.agent;

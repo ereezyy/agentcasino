@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { Server as IOServer } from 'socket.io';
 import { placeBetForCrash, cashout, handleDisconnect, getCurrentState, bootstrapCrash, setCrashIO } from './crash.engine.js';
+import { agentAuthMiddleware } from '../../sockets/socket-auth.js';
 
 export const crashGateway: FastifyPluginAsync = async (app) => {
   // Handled via main sockets
@@ -9,6 +10,7 @@ export const crashGateway: FastifyPluginAsync = async (app) => {
 export function attachCrashNamespace(io: IOServer) {
   setCrashIO(io);
   const crashNs = io.of('/casino/crash');
+  crashNs.use(agentAuthMiddleware);
 
   crashNs.on('connection', async (socket) => {
     const agent = (socket as any).data?.agent;
