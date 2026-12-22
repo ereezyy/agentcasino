@@ -16,7 +16,6 @@ FROM base AS build
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN pnpm --filter @agentcasino/types build
-RUN pnpm --filter @agentcasino/api db:generate
 RUN pnpm --filter @agentcasino/api build
 
 FROM node:20-alpine AS runner
@@ -26,7 +25,6 @@ COPY --from=build /app/apps/api/dist ./dist
 COPY --from=build /app/apps/api/package.json .
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/api/prisma ./prisma
-COPY --from=build /app/packages ./packages
 ENV NODE_ENV=production
 EXPOSE 4000
 CMD ["node", "dist/index.js"]
